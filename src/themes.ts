@@ -13,6 +13,32 @@ const signal: Theme = {
   brightBlack: "#968b83",
 }
 
+// dracula: the owner's nvim palette (Mofiqul/dracula.nvim with local colors),
+// matching herdr and ghostty.
+const dracula: Theme = {
+  background: "#282a36",
+  foreground: "#f8f8f2",
+  cursor: "#f8f8f2",
+  cursorAccent: "#282a36",
+  selectionBackground: "#3e4452",
+  black: "#21222c",
+  red: "#ff5555",
+  green: "#50fa7b",
+  yellow: "#f1fa8c",
+  blue: "#bd93f9",
+  magenta: "#e48cc1",
+  cyan: "#8be9fd",
+  white: "#f8f8f2",
+  brightBlack: "#6272a4",
+  brightRed: "#ff6e6e",
+  brightGreen: "#69ff94",
+  brightYellow: "#ffffa5",
+  brightBlue: "#d6acff",
+  brightMagenta: "#e48cc1",
+  brightCyan: "#c69aff",
+  brightWhite: "#ffffff",
+}
+
 // Page chrome per theme. bar-fg reads at 4.5:1 on bar; on-accent at 4.5:1 on accent.
 export interface Chrome {
   bg: string
@@ -25,6 +51,7 @@ export interface Chrome {
 }
 
 export const THEMES = {
+  dracula: { term: dracula, chrome: { bg: "#282a36", bar: "#1e2029", barFg: "#b6b9cc", rule: "#2d2f3d", accent: "#bd93f9", onAccent: "#1e2029", scheme: "dark" } },
   signal: { term: signal, chrome: { bg: "#141211", bar: "#1c1917", barFg: "#b8ada5", rule: "#2e2825", accent: "#f0603a", onAccent: "#141211", scheme: "dark" } },
   brass: { term: themes.brass, chrome: { bg: "#17150f", bar: "#1f1c15", barFg: "#b5ab95", rule: "#2e2a20", accent: "#e0ac4c", onAccent: "#17150f", scheme: "dark" } },
   tide: { term: themes.tide, chrome: { bg: "#0e1417", bar: "#141c20", barFg: "#9fb0b5", rule: "#22303a", accent: "#63c1c9", onAccent: "#0e1417", scheme: "dark" } },
@@ -34,7 +61,7 @@ export const THEMES = {
 
 export type ThemeName = keyof typeof THEMES
 export const THEME_NAMES = Object.keys(THEMES) as ThemeName[]
-export const DEFAULT_THEME: ThemeName = "signal"
+export const DEFAULT_THEME: ThemeName = "dracula"
 
 export function isThemeName(s: string | null | undefined): s is ThemeName {
   return s != null && Object.hasOwn(THEMES, s)

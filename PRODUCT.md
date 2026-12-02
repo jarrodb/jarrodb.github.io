@@ -12,7 +12,7 @@ People who follow a link from GitHub or a mailing list, on a laptop or a phone. 
 
 ## Brand
 
-Mechanical, dry, a little playful. Personality comes from what the shell answers, not from decoration. Carbon with a vermilion signal accent; Geist Mono.
+Mechanical, dry, a little playful. Personality comes from what the shell answers, not from decoration. Dracula by default, from the owner's nvim palette, with a purple accent; Geist Mono.
 
 ## Anti-references
 
