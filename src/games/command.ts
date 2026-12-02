@@ -1,5 +1,6 @@
 import { defineCommand, type CommandDef } from "riteshjs"
 import { interval, newGame, step, turn, type Dir, type Snake } from "./snake"
+import { waker } from "./wait"
 
 export interface GameHost {
   /** Delivers keys typed into the terminal, and swipes as arrow keys, until the returned function is called. */
@@ -69,12 +70,7 @@ export function snakeCommand(host: GameHost, rand: () => number = Math.random): 
       const st = { paused: false, quit: false, restart: false }
       // A function, so the check after an await is not narrowed away.
       const quitting = () => st.quit
-      let wake: (() => void) | undefined
-      const poke = () => { wake?.() }
-      const nap = (ms: number) => new Promise<void>((resolve) => {
-        const t = setTimeout(resolve, ms)
-        wake = () => { clearTimeout(t); resolve() }
-      })
+      const { nap, poke } = waker()
 
       const onAbort = () => { st.quit = true; poke() }
       p.signal.addEventListener("abort", onAbort)

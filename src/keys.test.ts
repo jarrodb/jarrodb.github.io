@@ -19,7 +19,7 @@ describe("keyName", () => {
 
 describe("swipeName", () => {
   it.each([
-    [5, 5, undefined],
+    [5, 5, "tap"],
     [60, 10, "ArrowRight"],
     [-60, 10, "ArrowLeft"],
     [10, 60, "ArrowDown"],
