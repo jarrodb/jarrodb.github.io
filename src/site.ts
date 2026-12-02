@@ -6,10 +6,6 @@ export const HOSTNAME = "jarrod.md"
 
 const PROJECTS: Record<string, string> = {
   ritesh: "https://github.com/jarrodb/ritesh",
-  sipgo: "https://github.com/jarrodb/sipgo",
-  diago: "https://github.com/jarrodb/diago",
-  "projectile.nvim": "https://github.com/jarrodb/projectile.nvim",
-  corne: "https://github.com/jarrodb/corne",
 }
 
 export const CONTACT: Record<string, string> = {
