@@ -1,0 +1,140 @@
+import { createRite, type Rite } from "riteshjs"
+import * as net from "riteshjs/net"
+import "@fontsource/geist-mono/400.css"
+import "@fontsource/geist-mono/600.css"
+import "riteshjs/rite.css"
+import about from "../content/about.md?raw"
+import { commands } from "./commands"
+import * as identity from "./identity"
+import { parsePosts } from "./posts"
+import { filesystem, HOSTNAME, motd } from "./site"
+import { DEFAULT_THEME, THEMES, THEME_NAMES, isThemeName, type ThemeName } from "./themes"
+
+const posts = parsePosts(import.meta.glob<string>("../posts/*.md", { query: "?raw", import: "default", eager: true }))
+
+function storage(): Storage | undefined {
+  try {
+    return window.localStorage
+  } catch {
+    return undefined
+  }
+}
+
+const THEME_KEY = "jarrod.md:theme"
+const root = document.documentElement
+function el(id: string): HTMLElement {
+  const e = document.getElementById(id)
+  if (!e) throw new Error(`page is missing #${id}`)
+  return e
+}
+const term = el("term")
+const who = el("who")
+const size = el("size")
+const themeButton = el("theme")
+const themeLabel = el("theme-name")
+const clock = el("clock") as HTMLTimeElement
+
+let id = identity.load(storage())
+const visited = identity.visit(id, Date.now())
+id = visited.id
+identity.save(storage(), id)
+
+const storedTheme = (() => {
+  try {
+    return storage()?.getItem(THEME_KEY)
+  } catch {
+    return null
+  }
+})()
+let theme: ThemeName = isThemeName(storedTheme) ? storedTheme : DEFAULT_THEME
+let rite: Rite | undefined
+let resizeOff: (() => void) | undefined
+
+const nextTheme = (name: ThemeName): ThemeName => THEME_NAMES[(THEME_NAMES.indexOf(name) + 1) % THEME_NAMES.length] ?? DEFAULT_THEME
+
+function applyTheme(name: ThemeName): void {
+  theme = name
+  const { term: t, chrome } = THEMES[name]
+  const s = root.style
+  s.setProperty("--bg", chrome.bg)
+  s.setProperty("--bar", chrome.bar)
+  s.setProperty("--bar-fg", chrome.barFg)
+  s.setProperty("--rule", chrome.rule)
+  s.setProperty("--accent", chrome.accent)
+  s.setProperty("--on-accent", chrome.onAccent)
+  s.colorScheme = chrome.scheme
+  rite?.setTheme(t)
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", chrome.bg)
+  themeLabel.textContent = name
+  themeButton.setAttribute("aria-label", `theme: ${name}, switch to ${nextTheme(name)}`)
+  try {
+    storage()?.setItem(THEME_KEY, name)
+  } catch {
+    // not remembered; still applied
+  }
+}
+
+const host = {
+  user: () => id.user,
+  switchUser: (user: string) => {
+    id = identity.switchUser(id, user)
+    const v = identity.visit(id, Date.now())
+    id = v.id
+    identity.save(storage(), id)
+    // Let the running command finish before the shell it runs in goes away.
+    setTimeout(() => { start(v.previous) }, 0)
+  },
+  theme: () => theme,
+  setTheme: applyTheme,
+}
+
+function start(previous: identity.Visits | undefined): void {
+  resizeOff?.()
+  rite?.dispose()
+  term.replaceChildren()
+  const { files, inodes } = filesystem(id.user, about, posts)
+  rite = createRite({
+    element: term,
+    hostname: HOSTNAME,
+    user: id.user,
+    motd: motd(id.user, previous, Date.now()),
+    theme: THEMES[theme].term,
+    font: { family: "'Geist Mono', ui-monospace, monospace", size: window.innerWidth < 640 ? 12 : 14 },
+    commands: [...commands(host, posts), ...net.commands()],
+    files,
+    inodes,
+  })
+  who.textContent = `${id.user}@${HOSTNAME}`
+  const showSize = ({ cols, rows }: { cols: number; rows: number }) => { size.textContent = `${cols}×${rows}` }
+  showSize(rite.size)
+  resizeOff = rite.onResize(showSize)
+  rite.focus()
+}
+
+const tick = () => {
+  const now = new Date()
+  clock.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
+  clock.dateTime = now.toISOString()
+}
+tick()
+setInterval(tick, 15000)
+
+new ResizeObserver(() => rite?.fit()).observe(term)
+themeButton.addEventListener("click", () => {
+  applyTheme(nextTheme(theme))
+  rite?.focus()
+})
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
+  b.addEventListener("click", () => {
+    const line = b.dataset.run
+    if (line) void rite?.exec(line)
+    rite?.focus()
+  })
+}
+
+applyTheme(theme)
+// xterm measures its cells when it is created: wait for the font.
+// The font is self-hosted; the bound keeps a stalled load from leaving the page empty.
+const boot = () => { start(visited.previous) }
+const fontTimeout = new Promise<void>((resolve) => { setTimeout(resolve, 1500) })
+Promise.race([document.fonts.load("14px 'Geist Mono'"), fontTimeout]).then(boot, boot)

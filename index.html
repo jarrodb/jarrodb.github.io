@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>jarrod.md</title>
+<meta name="description" content="Jarrod's terminal. Type help.">
+<meta name="theme-color" content="#141211">
+<style>
+  /* The page is a terminal window: a title bar, the terminal edge to edge, and
+     a tmux status line. main.ts sets the colors from the active theme. */
+  :root {
+    --mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    --bg: #141211; --bar: #1c1917; --bar-fg: #b8ada5; --rule: #2e2825;
+    --accent: #f0603a; --on-accent: #141211;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    height: 100dvh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--bg);
+    color: var(--bar-fg);
+    font: 12px/1 var(--mono);
+  }
+  button, a { font: inherit; color: inherit; }
+
+  .title {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: calc(0.55rem + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0.55rem max(16px, env(safe-area-inset-left, 0px));
+    background: var(--bar);
+    border-bottom: 2px solid var(--rule);
+    white-space: nowrap;
+  }
+  /* The line under the title bar is the focused pane's border, as in tmux. */
+  body:has(#term:focus-within) .title { border-bottom-color: var(--accent); }
+  .title h1 { grid-column: 2; margin: 0; font-size: inherit; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+  .title h1 b { font-weight: 600; }
+  .title .size { font-variant-numeric: tabular-nums; }
+  .title button {
+    justify-self: end;
+    background: none;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.3rem 0.55rem;
+    cursor: pointer;
+  }
+  .title button:hover { border-color: var(--bar-fg); }
+
+  #term { min-width: 0; min-height: 0; overflow: hidden; }
+  #term, #term .xterm, #term .xterm-viewport { background: var(--bg); }
+  #term .xterm {
+    height: 100%;
+    padding: 0.75rem max(16px, env(safe-area-inset-right, 0px)) 0.75rem max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  .status {
+    display: flex;
+    align-items: stretch;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+    background: var(--accent);
+    color: var(--on-accent);
+    white-space: nowrap;
+    line-height: 1.9;
+  }
+  .status .session { font-weight: 600; padding-right: 1.25ch; }
+  .status nav { display: flex; gap: 1.5ch; min-width: 0; overflow: hidden; }
+  .status nav button, .status nav a {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  .status .right { margin-left: auto; display: flex; gap: 2ch; padding-left: 2ch; }
+  .status kbd { font: inherit; font-weight: 600; }
+  .status time { font-variant-numeric: tabular-nums; }
+
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+  @media (max-width: 640px) {
+    .title { grid-template-columns: 1fr auto; }
+    .title h1 { grid-column: 1; }
+    .status .hint, .status .window, .title .label { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="title">
+  <h1><b id="who">guest@jarrod.md</b> · <span class="size" id="size">80×24</span></h1>
+  <button type="button" id="theme" aria-label="theme: signal"><span class="label">theme: </span><span id="theme-name">signal</span></button>
+</header>
+<main id="term" aria-label="terminal"></main>
+<footer class="status">
+  <span class="session">[jarrod.md]<span class="window"> 0:rite*</span></span>
+  <nav aria-label="Site">
+    <button type="button" data-run="cat ~/about.md">about</button>
+    <button type="button" data-run="posts">posts</button>
+    <button type="button" data-run="ls ~/projects">projects</button>
+    <a href="/ritesh/">ritesh</a>
+  </nav>
+  <span class="right">
+    <span class="hint"><kbd>esc</kbd> <kbd>tab</kbd> leaves</span>
+    <time id="clock"></time>
+  </span>
+</footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
