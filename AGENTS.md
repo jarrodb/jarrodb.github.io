@@ -22,6 +22,7 @@ flowchart LR
 - `site.ts`: the filesystem (home, about, contact, posts, project links) and the motd.
 - `commands.ts`: `login`, `logout`, `posts`, `theme`. They reach the page only through the `Host` interface.
 - `games/`: `snake.ts` holds the rules (pure, tested); `command.ts` draws it with `tty.raw` on the alternate screen.
+- `games/slab/`: falling-block versus. Pure engine, a bot, and a `Link` seam for the future k8s relay. See `docs/specs/2026-12-02-slab-design.md`.
 - `main.ts`: DOM wiring. `login` restarts rite under the new user; ritesh keys history by host and user.
 
 ## Setup

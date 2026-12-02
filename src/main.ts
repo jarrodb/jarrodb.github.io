@@ -6,6 +6,7 @@ import "riteshjs/rite.css"
 import about from "../content/about.md?raw"
 import { commands } from "./commands"
 import { snakeCommand } from "./games/command"
+import { slabCommand } from "./games/slab/command"
 import { captureKeys } from "./keys"
 import * as identity from "./identity"
 import { parsePosts } from "./posts"
@@ -117,8 +118,8 @@ function start(previous: identity.Visits | undefined): void {
     user: id.user,
     motd: motd(id.user, previous, Date.now()),
     theme: THEMES[theme].term,
-    font: { family: "'Geist Mono', ui-monospace, monospace", size: window.innerWidth < 640 ? 12 : 14 },
-    commands: [...commands(host, posts), snakeCommand(host), ...net.commands()],
+    font: { family: "'Geist Mono', ui-monospace, monospace", size: window.innerWidth < 640 ? 12 : 15 },
+    commands: [...commands(host, posts), snakeCommand(host), slabCommand(host), ...net.commands()],
     files,
     inodes,
   })
@@ -155,4 +156,4 @@ applyTheme(theme)
 // The font is self-hosted; the bound keeps a stalled load from leaving the page empty.
 const boot = () => { start(visited.previous) }
 const fontTimeout = new Promise<void>((resolve) => { setTimeout(resolve, 1500) })
-Promise.race([document.fonts.load("14px 'Geist Mono'"), fontTimeout]).then(boot, boot)
+Promise.race([document.fonts.load("15px 'Geist Mono'"), fontTimeout]).then(boot, boot)

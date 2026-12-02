@@ -10,8 +10,9 @@ export function keyName(e: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "
   return e.key.length === 1 ? e.key.toLowerCase() : e.key
 }
 
-export function swipeName(dx: number, dy: number): string | undefined {
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return undefined
+/** A short touch is "tap"; a longer one is the arrow key in its direction. */
+export function swipeName(dx: number, dy: number): string {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return "tap"
   if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "ArrowRight" : "ArrowLeft"
   return dy > 0 ? "ArrowDown" : "ArrowUp"
 }
@@ -35,7 +36,7 @@ export function captureKeys(el: HTMLElement, onKey: (key: string) => void): () =
     if (!start || !t) return
     const name = swipeName(t.clientX - start.x, t.clientY - start.y)
     start = undefined
-    if (name) onKey(name)
+    onKey(name)
   }
   const onTouchMove = (e: TouchEvent) => { e.preventDefault() }
   el.addEventListener("keydown", onKeyDown, { capture: true })

@@ -90,3 +90,22 @@ test("snake pauses when the window gets too small", async ({ page }) => {
   await page.keyboard.press("q")
   await expect(screen(page)).toContainText("snake: score 0")
 })
+
+test("slab plays against the bot and gives the prompt back", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await page.goto("/")
+  await expect(screen(page)).toContainText("guest@jarrod.md")
+  await type(page, "slab hard")
+  await expect(screen(page)).toContainText("you vs bot (hard)")
+  for (let i = 0; i < 5; i++) await page.keyboard.press(" ")
+  await expect(screen(page)).toContainText("lines 0")
+  await page.keyboard.press("q")
+  await expect(screen(page)).toContainText("slab: 0 lines")
+})
+
+test("slab rejects unknown levels", async ({ page }) => {
+  await page.goto("/")
+  await expect(screen(page)).toContainText("guest@jarrod.md")
+  await type(page, "slab constructor")
+  await expect(screen(page)).toContainText("slab: usage: slab [easy|normal|hard]")
+})
