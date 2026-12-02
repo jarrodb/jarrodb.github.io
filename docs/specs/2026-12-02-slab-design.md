@@ -74,5 +74,5 @@ Owner agreed: deploy in k8s later, network component not needed yet.
 <<<<<<< Claude
 Name: slab.
 =======
-Owner: ship as slab; the owner may rename it.
+Owner: ship as slab; the owner will rename it.
 >>>>>>> resolved
