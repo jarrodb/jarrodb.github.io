@@ -91,21 +91,24 @@ test("snake pauses when the window gets too small", async ({ page }) => {
   await expect(screen(page)).toContainText("snake: score 0")
 })
 
-test("slab plays against the bot and gives the prompt back", async ({ page }) => {
+test("netris plays against the bot and gives the prompt back", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 760 })
+  await page.addInitScript(() => {
+    localStorage.setItem("jarrod.md:best:guest:slab-wins", "3")
+  })
   await page.goto("/")
   await expect(screen(page)).toContainText("guest@jarrod.md")
-  await type(page, "slab hard")
+  await type(page, "netris hard")
   await expect(screen(page)).toContainText("you vs bot (hard)")
   for (let i = 0; i < 5; i++) await page.keyboard.press(" ")
   await expect(screen(page)).toContainText("lines 0")
   await page.keyboard.press("q")
-  await expect(screen(page)).toContainText("slab: 0 lines")
+  await expect(screen(page)).toContainText("netris: 0 lines, 3 wins")
 })
 
-test("slab rejects unknown levels", async ({ page }) => {
+test("netris rejects unknown levels", async ({ page }) => {
   await page.goto("/")
   await expect(screen(page)).toContainText("guest@jarrod.md")
-  await type(page, "slab constructor")
-  await expect(screen(page)).toContainText("slab: usage: slab [easy|normal|hard]")
+  await type(page, "netris constructor")
+  await expect(screen(page)).toContainText("netris: usage: netris [easy|normal|hard]")
 })

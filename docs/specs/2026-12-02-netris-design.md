@@ -1,4 +1,4 @@
-# slab: falling-block versus
+# netris: falling-block versus
 
 ## Goal
 
@@ -14,10 +14,10 @@ A two-player falling-block game in the spirit of 90s terminal versus games: clea
 
 ```mermaid
 flowchart LR
-  keys[src/keys.ts] --> cmd[slab/command.ts]
-  cmd --> engine[slab/engine.ts]
+  keys[src/keys.ts] --> cmd[netris/command.ts]
+  cmd --> engine[netris/engine.ts]
   cmd <-->|Link| opp{opponent}
-  opp --> bot[slab/bot.ts over pair]
+  opp --> bot[netris/bot.ts over pair]
   opp -.later.-> ws[WebSocket Link] -.-> relay[relay in k8s]
 ```
 
@@ -55,12 +55,12 @@ Wide (61+ columns): both wells at two columns per cell and a side panel. Narrow:
 
 ## Relay (later)
 
-A Go WebSocket service in k8s: rooms by name, two players per room, relays `Msg` JSON between them and assigns the seed. The client side is a `Link` over WebSocket plus a `Connect` that sends `hello`; `slab join <room>` selects it. Deployed with the repo's Helm conventions behind Gateway API and cert-manager.
+A Go WebSocket service in k8s: rooms by name, two players per room, relays `Msg` JSON between them and assigns the seed. The client side is a `Link` over WebSocket plus a `Connect` that sends `hello`; `netris join <room>` selects it. Deployed with the repo's Helm conventions behind Gateway API and cert-manager.
 
 ## Phase plan
 
 1. Engine, bot, versus UI on jarrod.md (this branch).
-2. Relay service and Helm chart; WebSocket `Link`; `slab join <room>`.
+2. Relay service and Helm chart; WebSocket `Link`; `netris join <room>`.
 3. Move input to ritesh rich tty when it ships; drop `src/keys.ts`.
 
 ## Decisions
@@ -72,7 +72,7 @@ Owner agreed: deploy in k8s later, network component not needed yet.
 >>>>>>> resolved
 
 <<<<<<< Claude
-Name: slab.
+Name: netris.
 =======
-Owner: ship as slab; the owner will rename it.
+Owner: rename the game to netris.
 >>>>>>> resolved
