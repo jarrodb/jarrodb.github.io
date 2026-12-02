@@ -17,6 +17,18 @@ describe("layout", () => {
     expect(layout(cols, rows)?.oppWidth).toBe(want)
   })
 
+  it.each([[120, 30, true], [70, 24, true], [69, 24, false], [60, 40, false]])("%dx%d key panel %s", (cols, rows, want) => {
+    expect(layout(cols, rows)?.keys).toBe(want)
+  })
+
+  it("the key panel fits beside the wells at its threshold", () => {
+    const v = { me: newWell(1), opp: { rows: [], lines: 0, name: "bot (normal)" }, wins: 0, status: "" }
+    const lines = visible(frame(v, 2, true)).split("\r\n")
+    expect(lines.length).toBeLessThanOrEqual(24)
+    expect(lines.join("\n")).toContain("space  hard drop")
+    for (const l of lines) expect(Array.from(new Intl.Segmenter().segment(l)).length).toBeLessThanOrEqual(70)
+  })
+
   it.each([[2, 80, 24], [1, 42, 31]] as const)("the oppWidth %d frame fits in %dx%d", (oppWidth, cols, rows) => {
     const v = { me: newWell(1), opp: { rows: [], lines: 0, name: "bot (normal)" }, wins: 0, status: oppWidth === 2 ? "←→ move · ↑ x rotate · z back · ↓ soft · space drop · q quits" : "↑ rotate · ↓ soft · space drop · q quits" }
     const lines = visible(frame(v, oppWidth)).split("\r\n")

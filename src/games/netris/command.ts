@@ -81,14 +81,36 @@ const HELP_SHORT = "↑ rotate · ↓ soft · space drop · q quits"
 const WIDE = { cols: 2 + HELP.length, rows: H + 4 }
 const NARROW = { cols: 2 + HELP_SHORT.length, rows: H + 4 + 7 }
 
+/** The key panel under the stats in the wide layout. `?` hides and shows it. */
+export const KEYS: ReadonlyArray<readonly [string, string]> = [
+  ["←→ hl", "move"],
+  ["↑ x k", "rotate"],
+  ["z", "rotate back"],
+  ["↓ j", "soft drop"],
+  ["space", "hard drop"],
+  ["p", "pause"],
+  ["q", "quit"],
+]
+const KEY_COL = 7
+const keyLines = [`${dim("keys")}  ${dim("? hides")}`, ...KEYS.map(([k, a]) => `${bold(k.padEnd(KEY_COL))}${dim(a)}`)]
+// The side panel starts after both wells: 2 + 22 + 3 + 22 + 3.
+const SIDE_X = 52
+const KEYS_COLS = SIDE_X + Math.max(13, ...KEYS.map(([, a]) => KEY_COL + a.length))
+
+export interface Layout {
+  oppWidth: 1 | 2
+  /** The key panel fits beside the wells. */
+  keys: boolean
+}
+
 /** Wide: both wells full size. Narrow: the opponent's well at one column per cell. */
-export function layout(cols: number, rows: number): { oppWidth: 1 | 2 } | undefined {
-  if (cols >= WIDE.cols && rows >= WIDE.rows) return { oppWidth: 2 }
-  if (cols >= NARROW.cols && rows >= NARROW.rows) return { oppWidth: 1 }
+export function layout(cols: number, rows: number): Layout | undefined {
+  if (cols >= WIDE.cols && rows >= WIDE.rows) return { oppWidth: 2, keys: cols >= KEYS_COLS }
+  if (cols >= NARROW.cols && rows >= NARROW.rows) return { oppWidth: 1, keys: false }
   return undefined
 }
 
-export function frame(v: View, oppWidth: 1 | 2): string {
+export function frame(v: View, oppWidth: 1 | 2, keys = false): string {
   const mine = myRows(v.me)
   const opp = v.opp.rows.length === H ? v.opp.rows : Array.from({ length: H }, () => "0".repeat(W))
   const next = nextPiece(v.me.next)
@@ -97,6 +119,7 @@ export function frame(v: View, oppWidth: 1 | 2): string {
     `lines ${v.me.lines}`, `sent ${v.me.sent}`,
     v.me.incoming > 0 ? `${ESC}91mincoming ${v.me.incoming}${ESC}0m` : "incoming 0",
     "", `wins ${v.wins}`,
+    ...(keys && oppWidth === 2 ? ["", ...keyLines] : []),
   ]
   const ow = W * oppWidth
   const lines = [
@@ -137,7 +160,7 @@ export function netrisCommand(host: GameHost, connectFor: (level: Level) => Conn
       }
 
       // Flipped by key and link handlers between awaits.
-      const st: { quit: boolean; paused: boolean; dirty: boolean; result: "" | "won" | "lost" } = { quit: false, paused: false, dirty: true, result: "" }
+      const st: { quit: boolean; paused: boolean; dirty: boolean; keys: boolean; result: "" | "won" | "lost" } = { quit: false, paused: false, dirty: true, keys: true, result: "" }
       const quitting = () => st.quit
       let wins = host.best("netris-wins")
       // Replaced by begin() before the first frame.
@@ -203,6 +226,7 @@ export function netrisCommand(host: GameHost, connectFor: (level: Level) => Conn
       p.signal.addEventListener("abort", onAbort)
       const off = host.keys((key) => {
         if (key === "q" || key === "Escape" || key === "C-c") { st.quit = true; poke(); return }
+        if (key === "?") { st.keys = !st.keys; st.dirty = true; poke(); return }
         if (st.result) {
           if (key === "r" || key === "Enter") { begin(); poke() }
           return
@@ -236,11 +260,13 @@ export function netrisCommand(host: GameHost, connectFor: (level: Level) => Conn
           }
           if (st.dirty) {
             st.dirty = false
-            const status = st.result === "won" ? `${bold("you win")}. ${dim("r rematch · q quits")}`
-              : st.result === "lost" ? `${bold("you lose")}. ${dim("r rematch · q quits")}`
-              : st.paused ? `${bold("paused")}. ${dim("p resumes")}`
+            const shows = lay.keys && !st.keys ? " · ? shows keys" : ""
+            const status = st.result === "won" ? `${bold("you win")}. ${dim(`r rematch · q quits${shows}`)}`
+              : st.result === "lost" ? `${bold("you lose")}. ${dim(`r rematch · q quits${shows}`)}`
+              : st.paused ? `${bold("paused")}. ${dim(`p resumes${shows}`)}`
+              : lay.keys ? dim(shows.slice(3))
               : dim(lay.oppWidth === 2 ? HELP : HELP_SHORT)
-            await tty.raw(frame({ me, opp, wins, status }, lay.oppWidth))
+            await tty.raw(frame({ me, opp, wins, status }, lay.oppWidth, lay.keys && st.keys))
           }
           if (st.result || st.paused) {
             await nap(60_000)
