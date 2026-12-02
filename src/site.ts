@@ -49,6 +49,7 @@ export function motd(user: string, previous: Visits | undefined, now: number): s
     cmd("cat about.md", "who this is"),
     cmd("posts", "what I wrote"),
     cmd("ls projects", "cd into one to open it"),
+    cmd("snake", "the old phone game"),
     cmd("login name", "so the shell remembers you"),
     cmd("theme", "list or switch colors"),
     "",

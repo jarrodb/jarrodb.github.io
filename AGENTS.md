@@ -21,6 +21,7 @@ flowchart LR
 - `identity.ts`: visitor name and visits in localStorage. Pure functions over a `KeyValue`; storage errors fall back to guest.
 - `site.ts`: the filesystem (home, about, contact, posts, project links) and the motd.
 - `commands.ts`: `login`, `logout`, `posts`, `theme`. They reach the page only through the `Host` interface.
+- `games/`: `snake.ts` holds the rules (pure, tested); `command.ts` draws it with `tty.raw` on the alternate screen.
 - `main.ts`: DOM wiring. `login` restarts rite under the new user; ritesh keys history by host and user.
 
 ## Setup
@@ -46,7 +47,7 @@ npm run e2e
 
 ## Principles
 
-- Library-first. Gaps in riteshjs (key input, alternate screen, graphics) are fixed in the ritesh repo, not worked around here.
+- Library-first. Gaps in riteshjs (key input, alternate screen, graphics) are fixed in the ritesh repo. One stopgap: `src/keys.ts` captures keys at the page for `snake` until ritesh's rich tty ships; then the game moves to that API and `keys.ts` goes.
 - Content is files: posts in `posts/`, about in `content/`.
 - Run linters and tests before completing work.
 
