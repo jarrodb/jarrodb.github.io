@@ -50,7 +50,7 @@ export function motd(user: string, previous: Visits | undefined, now: number): s
     cmd("posts", "what I wrote"),
     cmd("ls projects", "cd into one to open it"),
     cmd("snake", "the old phone game"),
-    cmd("slab", "falling blocks vs a bot"),
+    cmd("netris", "falling blocks vs a bot"),
     cmd("login name", "so the shell remembers you"),
     cmd("theme", "list or switch colors"),
     "",

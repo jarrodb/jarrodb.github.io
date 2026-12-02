@@ -100,7 +100,7 @@ export function frame(v: View, oppWidth: 1 | 2): string {
   ]
   const ow = W * oppWidth
   const lines = [
-    oppWidth === 2 ? `  ${bold("slab")}  you vs ${v.opp.name}  ${dim(`their lines ${v.opp.lines}`)}` : `  ${bold("slab")} vs ${v.opp.name}`,
+    oppWidth === 2 ? `  ${bold("netris")}  you vs ${v.opp.name}  ${dim(`their lines ${v.opp.lines}`)}` : `  ${bold("netris")} vs ${v.opp.name}`,
     `  ${wall(22)}  ${oppWidth === 2 ? " " : ""}${wall(ow + 2)}`,
   ]
   for (let y = 0; y < H; y++) {
@@ -114,32 +114,32 @@ export function frame(v: View, oppWidth: 1 | 2): string {
   return `${ESC}H` + lines.map((l) => `${l}${ESC}K`).join("\r\n") + `${ESC}J`
 }
 
-export function slabCommand(host: GameHost, connectFor: (level: Level) => Connect = botOpponent): CommandDef {
+export function netrisCommand(host: GameHost, connectFor: (level: Level) => Connect = botOpponent): CommandDef {
   return defineCommand({
-    name: "slab",
+    name: "netris",
     summary: "falling-block versus: clear lines to bury your opponent",
-    usage: "slab [easy|normal|hard]",
+    usage: "netris [easy|normal|hard]",
     run: async (p) => {
       const tty = p.tty
       if (!tty) {
-        await p.err("slab: needs a terminal\n")
+        await p.err("netris: needs a terminal\n")
         return 1
       }
       const arg = p.args[0] ?? "normal"
       if (!Object.hasOwn(PACE, arg)) {
-        await p.err("slab: usage: slab [easy|normal|hard]\n")
+        await p.err("netris: usage: netris [easy|normal|hard]\n")
         return 2
       }
       const connect = connectFor(arg as Level)
       if (!layout(tty.cols, tty.rows)) {
-        await p.err("slab: terminal too small; make the window bigger\n")
+        await p.err("netris: terminal too small; make the window bigger\n")
         return 1
       }
 
       // Flipped by key and link handlers between awaits.
       const st: { quit: boolean; paused: boolean; dirty: boolean; result: "" | "won" | "lost" } = { quit: false, paused: false, dirty: true, result: "" }
       const quitting = () => st.quit
-      let wins = host.best("slab-wins")
+      let wins = host.best("netris-wins")
       // Replaced by begin() before the first frame.
       let me: Well = newWell(0)
       let opp: View["opp"] = { rows: [], lines: 0, name: "" }
@@ -163,7 +163,7 @@ export function slabCommand(host: GameHost, connectFor: (level: Level) => Connec
         st.result = r
         if (r === "won") {
           wins++
-          host.setBest("slab-wins", wins)
+          host.setBest("netris-wins", wins)
         }
         st.dirty = true
       }
@@ -229,7 +229,7 @@ export function slabCommand(host: GameHost, connectFor: (level: Level) => Connec
           const lay = layout(tty.cols, tty.rows)
           if (!lay) {
             setPaused(true)
-            await tty.raw(`${ESC}H${ESC}2J  ${bold("slab")}: window too small. make it bigger, or q quits.`)
+            await tty.raw(`${ESC}H${ESC}2J  ${bold("netris")}: window too small. make it bigger, or q quits.`)
             await nap(250)
             st.dirty = true
             continue
@@ -261,7 +261,7 @@ export function slabCommand(host: GameHost, connectFor: (level: Level) => Connec
         p.signal.removeEventListener("abort", onAbort)
         await tty.raw(`${ESC}?25h${ESC}?1049l`)
       }
-      await p.out(`slab: ${me.lines} lines, ${wins} wins\n`)
+      await p.out(`netris: ${me.lines} lines, ${wins} wins\n`)
       return 0
     },
   })

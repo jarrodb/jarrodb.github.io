@@ -1,4 +1,4 @@
-// slab: a falling-block versus game. Pure and deterministic: the same seed and
+// netris: a falling-block versus game. Pure and deterministic: the same seed and
 // the same inputs give the same game, so two peers can later run in lockstep.
 
 export const W = 10
