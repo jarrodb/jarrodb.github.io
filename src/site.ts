@@ -51,6 +51,7 @@ export function motd(user: string, previous: Visits | undefined, now: number): s
     cmd("ls projects", "cd into one to open it"),
     cmd("snake", "the old phone game"),
     cmd("netris", "falling blocks vs a bot"),
+    cmd("nvim", "real neovim, in the browser"),
     cmd("login name", "so the shell remembers you"),
     cmd("theme", "list or switch colors"),
     "",
