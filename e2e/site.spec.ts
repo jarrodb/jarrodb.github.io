@@ -63,3 +63,30 @@ test("theme switches the chrome and is remembered", async ({ page }) => {
   await page.reload()
   await expect(page.locator("#theme-name")).toHaveText("paper")
 })
+
+test("snake takes the screen, steers, and gives the prompt back", async ({ page }) => {
+  await page.goto("/")
+  await expect(screen(page)).toContainText("guest@jarrod.md")
+  await type(page, "snake")
+  await expect(screen(page)).toContainText("score 0")
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.press("q")
+  await expect(screen(page)).toContainText("snake: score")
+  // Game keys never reach the line editor.
+  await page.keyboard.type("echo ok")
+  await page.keyboard.press("Enter")
+  await expect(screen(page)).toContainText("% echo ok")
+  await expect(screen(page)).not.toContainText("qecho")
+})
+
+test("snake pauses when the window gets too small", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 700 })
+  await page.goto("/")
+  await expect(screen(page)).toContainText("guest@jarrod.md")
+  await type(page, "snake")
+  await expect(screen(page)).toContainText("score 0")
+  await page.setViewportSize({ width: 1100, height: 260 })
+  await expect(screen(page)).toContainText("window too small")
+  await page.keyboard.press("q")
+  await expect(screen(page)).toContainText("snake: score 0")
+})

@@ -5,6 +5,8 @@ import "@fontsource/geist-mono/600.css"
 import "riteshjs/rite.css"
 import about from "../content/about.md?raw"
 import { commands } from "./commands"
+import { snakeCommand } from "./games/command"
+import { captureKeys } from "./keys"
 import * as identity from "./identity"
 import { parsePosts } from "./posts"
 import { filesystem, HOSTNAME, motd } from "./site"
@@ -86,6 +88,22 @@ const host = {
   },
   theme: () => theme,
   setTheme: applyTheme,
+  keys: (onKey: (key: string) => void) => captureKeys(term, onKey),
+  best: (game: string) => {
+    try {
+      const n = Number(storage()?.getItem(`jarrod.md:best:${id.user}:${game}`))
+      return Number.isSafeInteger(n) && n > 0 ? n : 0
+    } catch {
+      return 0
+    }
+  },
+  setBest: (game: string, score: number) => {
+    try {
+      storage()?.setItem(`jarrod.md:best:${id.user}:${game}`, String(score))
+    } catch {
+      // not remembered
+    }
+  },
 }
 
 function start(previous: identity.Visits | undefined): void {
@@ -100,7 +118,7 @@ function start(previous: identity.Visits | undefined): void {
     motd: motd(id.user, previous, Date.now()),
     theme: THEMES[theme].term,
     font: { family: "'Geist Mono', ui-monospace, monospace", size: window.innerWidth < 640 ? 12 : 14 },
-    commands: [...commands(host, posts), ...net.commands()],
+    commands: [...commands(host, posts), snakeCommand(host), ...net.commands()],
     files,
     inodes,
   })
