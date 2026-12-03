@@ -3,7 +3,7 @@ import globals from "globals"
 import tseslint from "typescript-eslint"
 
 export default tseslint.config(
-  { ignores: ["dist/**", "node_modules/**", "test-results/**", "playwright-report/**", "public/nvim/nvim.js"] },
+  { ignores: ["dist/**", "node_modules/**", "test-results/**", "playwright-report/**", "public/nvim/**"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
@@ -16,6 +16,6 @@ export default tseslint.config(
       "@typescript-eslint/no-invalid-void-type": "off",
     },
   },
-  { files: ["**/*.js"], ...tseslint.configs.disableTypeChecked },
+  { files: ["**/*.js", "**/*.mjs"], ...tseslint.configs.disableTypeChecked },
   { files: ["public/**/*.js"], languageOptions: { globals: { ...globals.worker, ...globals.serviceworker } } },
 )
