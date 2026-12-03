@@ -12,6 +12,7 @@ import { captureNvim } from "./nvim/keys"
 import { captureKeys } from "./keys"
 import * as identity from "./identity"
 import { parsePosts } from "./posts"
+import { forgetFile, loadSaved, saveFile } from "./saved"
 import { filesystem, HOSTNAME, motd } from "./site"
 import { DEFAULT_THEME, THEMES, THEME_NAMES, isThemeName, type ThemeName } from "./themes"
 
@@ -118,6 +119,9 @@ const host = {
   theme: () => theme,
   setTheme: applyTheme,
   keys: (onKey: (key: string) => void) => captureKeys(term, onKey),
+  saveFile: (path: string, data: string) => { saveFile(storage(), id.user, path, data) },
+  savedPaths: () => Object.keys(loadSaved(storage(), id.user)),
+  forgetFile: (path: string) => { forgetFile(storage(), id.user, path) },
   captureNvim: (onKey: (k: string) => void, onPaste: (text: string) => void) => captureNvim(term, onKey, onPaste),
   reloadIsolated: async (argv: readonly string[], cwd: string): Promise<boolean> => {
     const s = session()
@@ -161,7 +165,9 @@ function start(previous: identity.Visits | undefined): void {
   resizeOff?.()
   rite?.dispose()
   term.replaceChildren()
-  const { files, inodes } = filesystem(id.user, about, posts)
+  const site = filesystem(id.user, about, posts)
+  const files = { ...site.files, ...loadSaved(storage(), id.user) }
+  const inodes = site.inodes
   rite = createRite({
     element: term,
     hostname: HOSTNAME,
