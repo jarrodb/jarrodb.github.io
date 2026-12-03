@@ -119,6 +119,15 @@ test("netris rejects unknown levels", async ({ page }) => {
   await expect(screen(page)).toContainText("netris: usage: netris [easy|normal|hard]")
 })
 
+test("emacs boots, stalls, and points at vi", async ({ page }) => {
+  await page.goto("/")
+  await expect(screen(page)).toContainText("guest@jarrod.md")
+  await type(page, "emacs")
+  await expect(screen(page)).toContainText("try: vi", { timeout: 15000 })
+  await type(page, "echo back")
+  await expect(screen(page)).toContainText("% echo back")
+})
+
 test("vim reloads once for isolation, :wq saves into the shell, and the save survives a reload", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "service worker isolation is checked in chromium")
   test.setTimeout(120_000)
@@ -170,7 +179,7 @@ test("vim reloads once for isolation, :wq saves into the shell, and the save sur
   await page.keyboard.press("Escape")
   await page.keyboard.type(":wq /tmp/keep.txt")
   await page.keyboard.press("Enter")
-  await expect(screen(page)).toContainText("not saved to jarrod.md")
+  await expect(screen(page)).toContainText("not saved to the shell")
   await page.keyboard.press("Enter")
   await expect(screen(page)).toContainText("[markdown]")
   await expect(screen(page)).toContainText("do not lose me")

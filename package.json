@@ -8,13 +8,15 @@
     "preview": "vite preview",
     "lint": "eslint . && tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "predev": "node scripts/nvim-assets.mjs",
+    "prebuild": "node scripts/nvim-assets.mjs"
   },
   "dependencies": {
     "@fontsource/geist-mono": "5.3.0",
     "idb-keyval": "6.3.0",
-    "msgpackr": "2.1.4",
-    "riteshjs": "0.5.0"
+    "riteshjs": "0.6.0",
+    "riteshjs-nvim": "0.1.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
