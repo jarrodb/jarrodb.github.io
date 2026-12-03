@@ -23,7 +23,8 @@ flowchart LR
 - `commands.ts`: `login`, `logout`, `posts`, `theme`. They reach the page only through the `Host` interface.
 - `games/`: `snake.ts` holds the rules (pure, tested); `command.ts` draws it with `tty.raw` on the alternate screen.
 - `games/netris/`: falling-block versus. Pure engine, a bot, and a `Link` seam for the future k8s relay. See `docs/specs/2026-12-02-netris-design.md`.
-- `nvim/`: the `nvim`, `vim`, `vi`, and `neovim` commands. Neovim's official wasm build (vendored in `public/nvim/`) runs `--embed` in a worker with the owner's options and dracula.nvim (vendored in `src/nvim/dracula.nvim/` at the owner's lazy-lock commit); `screen.ts` turns its `ext_linegrid` redraws into ANSI. It needs SharedArrayBuffer, so `public/isolate.js`, a service worker, adds COOP/COEP (GitHub Pages cannot), and the first `nvim` reloads the page once. `/ritesh/` is left out of isolation because it loads other origins. `:w` saves into the shell's filesystem and the browser (`src/saved.ts`); see `public/nvim/README.md`.
+- `nvim/`: the `nvim`, `vim`, `vi`, and `neovim` commands. Neovim's official wasm build (vendored in `public/nvim/`) runs `--embed` in a worker with the owner's options and dracula.nvim (vendored in `src/nvim/dracula.nvim/` at the owner's lazy-lock commit); `screen.ts` turns its `ext_linegrid` redraws into ANSI. It needs SharedArrayBuffer, so `public/isolate.js`, a service worker, adds COOP/COEP (GitHub Pages cannot), and the first `nvim` reloads the page once. `/ritesh/` is left out of isolation because it loads other origins. `:w` saves into the shell's filesystem; see `public/nvim/README.md`.
+- `home.ts`: the store for riteshjs `persist`, which keeps each user's home in IndexedDB across visits. It moves files saved by the older localStorage editor save into the first stored home.
 - `main.ts`: DOM wiring. `login` restarts rite under the new user; ritesh keys history by host and user.
 
 ## Setup
