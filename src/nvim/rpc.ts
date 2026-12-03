@@ -25,6 +25,8 @@ export interface Boot {
   config: string
   cwd: string
   user: string
+  /** The shell user's home, so ~ means the same in the editor. */
+  home: string
 }
 
 type Pending = { resolve: (v: unknown) => void; reject: (e: Error) => void }
@@ -47,6 +49,7 @@ export class Nvim {
   private nextId = 1
   private readonly pending = new Map<number, Pending>()
   private readonly handlers = new Map<string, (params: unknown[]) => void>()
+  private readonly methods = new Map<string, (params: unknown[]) => Promise<unknown>>()
   readonly ready: Promise<void>
   readonly exited: Promise<number>
 
@@ -71,6 +74,11 @@ export class Nvim {
 
   on(method: string, cb: (params: unknown[]) => void): void {
     this.handlers.set(method, cb)
+  }
+
+  /** Answers the editor's rpcrequest calls; a throw becomes the request's error. */
+  handle(method: string, fn: (params: unknown[]) => Promise<unknown>): void {
+    this.methods.set(method, fn)
   }
 
   request(method: string, params: unknown[] = []): Promise<unknown> {
@@ -160,6 +168,11 @@ export class Nvim {
       else p.resolve(c)
     } else if (kind === 2) {
       this.handlers.get(a as string)?.(b as unknown[])
+    } else if (kind === 0) {
+      const fn = this.methods.get(b as string)
+      const reply = (err: string | null, result: unknown) => { this.send(pack([1, a, err, result])) }
+      if (!fn) { reply(`no method ${String(b)}`, null); return }
+      fn(c as unknown[]).then((r) => { reply(null, r ?? null) }, (e: unknown) => { reply(e instanceof Error ? e.message : String(e), null) })
     }
   }
 }

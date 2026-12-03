@@ -95,7 +95,7 @@ function main() {
       printErr: () => {},
       preRun: [(m) => {
         m.ENV.TERM = "xterm-256color"
-        m.ENV.HOME = "/home/user"
+        m.ENV.HOME = msg.home
         m.ENV.VIMRUNTIME = "/runtime"
         m.ENV.USER = msg.user || "guest"
       }],
@@ -141,24 +141,27 @@ function main() {
       }
     }
 
-    mkdirp(m, "/home/user/.config/nvim")
-    mkdirp(m, "/home/user/.local/share/nvim")
+    mkdirp(m, `${msg.home}/.config/nvim`)
+    mkdirp(m, `${msg.home}/.local/share/nvim`)
     // The build ships no tree-sitter parsers; empty files keep the defaults from erroring.
     mkdirp(m, "/runtime/parser")
     for (const p of ["lua", "c", "vim", "vimdoc", "query", "markdown", "markdown_inline"]) {
       try { m.FS.writeFile(`/runtime/parser/${p}.so`, "") } catch { /* exists */ }
     }
-    if (msg.config) m.FS.writeFile("/home/user/.config/nvim/init.lua", msg.config)
+    // The site's config sits outside the home tree, so a saved ~/.config/nvim cannot replace it.
+    mkdirp(m, "/usr/share/jarrod.md")
+    m.FS.writeFile("/usr/share/jarrod.md/init.lua", msg.config)
     // Site files at their own paths; data null is a new file, so only its directory.
+    // A path ending in / is a directory.
     for (const f of msg.files || []) {
       mkdirp(m, f.path.slice(0, f.path.lastIndexOf("/")))
-      if (f.data !== null) m.FS.writeFile(f.path, f.data)
+      if (f.data !== null && !f.path.endsWith("/")) m.FS.writeFile(f.path, f.data)
     }
-    mkdirp(m, msg.cwd || "/home/user")
-    m.FS.chdir(msg.cwd || "/home/user")
+    mkdirp(m, msg.cwd || msg.home)
+    m.FS.chdir(msg.cwd || msg.home)
 
     postMessage({ type: "ready" })
-    const { argc, argv } = makeArgv(m, ["nvim", "--embed", "--cmd", "set noautoread", ...(msg.args || [])])
+    const { argc, argv } = makeArgv(m, ["nvim", "--embed", "-u", "/usr/share/jarrod.md/init.lua", "--cmd", "set noautoread", ...(msg.args || [])])
     try {
       exited(await m._nvim_main(argc, argv))
     } catch (e) {

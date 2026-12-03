@@ -8,7 +8,12 @@ Neovim's official `wasm32-emscripten` build from the neovim nightly release
 To update: download a newer `nvim-wasm-emscripten.zip`, replace the three
 files, and check `worker.js` against upstream `src/wasm/nvim-worker.js`.
 
+Saving: the editor gets a copy of the user's home tree at startup. Writes go
+through `BufWriteCmd` to the page, which writes the shell's filesystem and
+keeps the file in localStorage per user (`src/saved.ts`); the shell lays saved
+files over the site files when it starts.
+
 Known limits: no tree-sitter parsers in the build (legacy syntax only), no
-plugins or LSP, edits live only in the editor session, and the first `nvim`
-in a tab reloads the page once, which drops any shell-side file edits made
-before it.
+other plugins or LSP, shell-side writes (`echo > file`) are not kept across
+reloads, and the first `nvim` in a tab reloads the page once, which drops any
+shell-side file edits made before it.

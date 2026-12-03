@@ -178,5 +178,61 @@ require("dracula").setup({
 
 vim.cmd.colorscheme("dracula")
 
+-- Writes go through the page: it saves into the site's filesystem first, and
+-- only then is the editor's copy written. A refused save fails the write, so
+-- the buffer stays modified and :wq does not quit.
+local function save(path, data)
+  -- The editor's side must be writable before the page commits anything.
+  vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
+  local probe = assert(io.open(path, "ab"))
+  probe:close()
+  local chan = vim.g.jarrod_channel
+  if chan then
+    local ok, err = pcall(vim.rpcrequest, chan, "jarrod.md:write", path, data)
+    if not ok then error("not saved to jarrod.md: " .. tostring(err):gsub("^.-: ", ""), 0) end
+  end
+  local f = assert(io.open(path, "wb"))
+  f:write(data)
+  f:close()
+end
+
+local function text(buf, first, last)
+  local lines = vim.api.nvim_buf_get_lines(buf, first, last, false)
+  local eol = (vim.bo[buf].eol or vim.bo[buf].fixeol) and #lines > 0
+  local nl = ({ dos = "\r\n", mac = "\r" })[vim.bo[buf].fileformat] or "\n"
+  return table.concat(lines, nl) .. (eol and nl or "")
+end
+
+local function written(path, data)
+  local n = select(2, data:gsub("\n", ""))
+  vim.api.nvim_echo({ { string.format('"%s" %dL, %dB written', vim.fn.fnamemodify(path, ":~:."), n, #data) } }, false, {})
+end
+
+local group = vim.api.nvim_create_augroup("jarrod.md", {})
+vim.api.nvim_create_autocmd("BufWriteCmd", {
+  group = group,
+  callback = function(args)
+    local path = vim.fn.fnamemodify(args.match, ":p")
+    local data = text(args.buf, 0, -1)
+    save(path, data)
+    if path == vim.fn.fnamemodify(vim.api.nvim_buf_get_name(args.buf), ":p") then vim.bo[args.buf].modified = false end
+    written(path, data)
+  end,
+})
+-- :{range}w file and :w >> file.
+vim.api.nvim_create_autocmd({ "FileWriteCmd", "FileAppendCmd" }, {
+  group = group,
+  callback = function(args)
+    local path = vim.fn.fnamemodify(args.match, ":p")
+    local data = text(args.buf, vim.fn.line("'[") - 1, vim.fn.line("']"))
+    if args.event == "FileAppendCmd" then
+      local f = io.open(path, "rb")
+      if f then data = f:read("*a") .. data; f:close() end
+    end
+    save(path, data)
+    written(path, data)
+  end,
+})
+
 -- File, flags, type, position.
-vim.o.statusline = " %f %m%r%= %y  %l:%c  %p%% "
+vim.o.statusline = " %<%{bufname() == '' ? '[No Name]' : expand('%:~:.')} %m%r%= %y  %l:%c  %p%% "
