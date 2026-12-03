@@ -12,7 +12,7 @@ import { captureNvim } from "./nvim/keys"
 import { captureKeys } from "./keys"
 import * as identity from "./identity"
 import { parsePosts } from "./posts"
-import { forgetFile, loadSaved, saveFile } from "./saved"
+import { homeStore } from "./home"
 import { filesystem, HOSTNAME, motd } from "./site"
 import { DEFAULT_THEME, THEMES, THEME_NAMES, isThemeName, type ThemeName } from "./themes"
 
@@ -119,10 +119,8 @@ const host = {
   theme: () => theme,
   setTheme: applyTheme,
   keys: (onKey: (key: string) => void) => captureKeys(term, onKey),
-  saveFile: (path: string, data: string) => { saveFile(storage(), id.user, path, data) },
-  savedPaths: () => Object.keys(loadSaved(storage(), id.user)),
-  forgetFile: (path: string) => { forgetFile(storage(), id.user, path) },
   captureNvim: (onKey: (k: string) => void, onPaste: (text: string) => void) => captureNvim(term, onKey, onPaste),
+  saved: () => rite?.saved() ?? Promise.resolve(),
   reloadIsolated: async (argv: readonly string[], cwd: string): Promise<boolean> => {
     const s = session()
     // Once per tab: a hard reload skips the service worker, and some browsers refuse it.
@@ -132,6 +130,8 @@ const host = {
     try {
       await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}isolate.js`)
       await navigator.serviceWorker.ready
+      // What the visitor did in their home before this is kept through the reload.
+      await rite?.saved().catch(() => undefined)
     } catch {
       s.removeItem(RESUME_KEY)
       return false
@@ -166,7 +166,7 @@ function start(previous: identity.Visits | undefined): void {
   rite?.dispose()
   term.replaceChildren()
   const site = filesystem(id.user, about, posts)
-  const files = { ...site.files, ...loadSaved(storage(), id.user) }
+  const files = site.files
   const inodes = site.inodes
   rite = createRite({
     element: term,
@@ -178,7 +178,11 @@ function start(previous: identity.Visits | undefined): void {
     commands: [...commands(host, posts), snakeCommand(host), netrisCommand(host), ...nvimCommands(host), ...net.commands()],
     files,
     inodes,
+    // The visitor's home, per user, kept across visits.
+    persist: { key: `jarrod.md:${id.user}`, store: homeStore(storage(), id.user) },
   })
+  // For the e2e tests: rite.saved() before a reload.
+  Object.assign(window, { rite })
   who.textContent = `${id.user}@${HOSTNAME}`
   const showSize = ({ cols, rows }: { cols: number; rows: number }) => { size.textContent = `${cols}×${rows}` }
   showSize(rite.size)

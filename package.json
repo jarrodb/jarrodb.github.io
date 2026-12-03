@@ -12,8 +12,9 @@
   },
   "dependencies": {
     "@fontsource/geist-mono": "5.3.0",
+    "idb-keyval": "6.3.0",
     "msgpackr": "2.1.4",
-    "riteshjs": "0.3.1"
+    "riteshjs": "0.5.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

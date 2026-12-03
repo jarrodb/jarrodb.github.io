@@ -1,4 +1,4 @@
-import { defineCommand, RiteError, type CommandDef, type Proc } from "riteshjs"
+import { defineCommand, type CommandDef, type Proc } from "riteshjs"
 import config from "./init.lua?raw"
 import { Nvim } from "./rpc"
 import { Screen } from "./screen"
@@ -19,10 +19,8 @@ export interface NvimHost {
    * only if that cannot happen, with false.
    */
   reloadIsolated(argv: readonly string[], cwd: string): Promise<boolean>
-  /** Keeps a file the editor wrote, so it is there after a reload. Throws if it cannot. */
-  saveFile(path: string, data: string): void
-  savedPaths(): string[]
-  forgetFile(path: string): void
+  /** Resolves once the home is stored; rejects when the browser refused. */
+  saved(): Promise<void>
 }
 
 type File = { path: string; data: string | null }
@@ -99,11 +97,6 @@ export function nvimCommands(host: NvimHost, base = `${import.meta.env.BASE_URL}
       let rows = tty.rows
       const screen = new Screen(cols, rows)
       const tree = await homeFiles(p, home)
-      // Saved files the shell has since removed: stop restoring them.
-      for (const path of host.savedPaths()) {
-        const gone = await p.fs.stat(path, "/").then(() => false, (e: unknown) => e instanceof RiteError && e.errno === "ENOENT")
-        if (gone) host.forgetFile(path)
-      }
       const boot = [...tree, ...(await argFiles(p, p.args))]
       const nvim = new Nvim(base, {
         args: [...p.args],
@@ -116,8 +109,8 @@ export function nvimCommands(host: NvimHost, base = `${import.meta.env.BASE_URL}
       // tty.raw is async; keep frames in order.
       let writes = Promise.resolve()
       const write = (s: string) => { writes = writes.then(() => tty.raw(s)) }
-      // Each write goes into the shell's filesystem and the browser's store before
-      // the editor's write finishes, so a failure keeps the buffer modified.
+      // Each write goes into the shell's filesystem before the editor's write
+      // finishes, so a failure keeps the buffer modified. riteshjs keeps the home.
       const loaded = new Set(boot.map((f) => f.path))
       nvim.handle("jarrod.md:write", async (params) => {
         const [path, data] = params as [string, string]
@@ -127,19 +120,16 @@ export function nvimCommands(host: NvimHost, base = `${import.meta.env.BASE_URL}
         if (!known && (await p.fs.stat(path, "/").then(() => true, () => false))) {
           throw new Error(`${path} was not opened from the shell; open it with nvim ${path}`)
         }
-        const before = await p.fs.read(path, "/").catch(() => undefined)
         const dir = path.slice(0, path.lastIndexOf("/")) || "/"
         await p.fs.mkdir(dir, "/", { parents: true }).catch(() => undefined)
         await p.fs.write(path, "/", data, { mode: "truncate" })
-        try {
-          host.saveFile(path, data)
-        } catch (e) {
-          // Not kept: put the shell back so the failed write changed nothing.
-          if (before === undefined) await p.fs.remove(path, "/").catch(() => undefined)
-          else await p.fs.write(path, "/", before, { mode: "truncate" }).catch(() => undefined)
-          throw e
-        }
         loaded.add(path)
+        // In the shell now; a home file must also be stored, or :wq would quit on an edit a reload loses.
+        if (path === home || path.startsWith(`${home}/`)) {
+          await host.saved().catch((e: unknown) => {
+            throw new Error(`the browser would not keep it (${e instanceof Error ? e.message : String(e)})`)
+          })
+        }
         return true
       })
       nvim.on("redraw", (events) => {

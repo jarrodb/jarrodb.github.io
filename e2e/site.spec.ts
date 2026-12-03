@@ -142,6 +142,7 @@ test("vim reloads once for isolation, :wq saves into the shell, and the save sur
   await type(page, "cat ../about.md")
   await expect(screen(page)).toContainText("saved from vim")
 
+  await page.evaluate(() => (window as unknown as { rite: { saved(): Promise<void> } }).rite.saved())
   await page.reload()
   await expect(screen(page)).toContainText("guest@jarrod.md")
   await type(page, "cat ~/about.md")
@@ -178,4 +179,29 @@ test("vim reloads once for isolation, :wq saves into the shell, and the save sur
   await expect(screen(page)).not.toContainText("[markdown]")
   await type(page, "cat /tmp/keep.txt")
   await expect(screen(page)).toContainText("keep")
+})
+
+test("keeps the home across a reload: shell writes, removals, and older editor saves", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return
+    sessionStorage.setItem("seeded", "1")
+    localStorage.setItem("jarrod.md:files:guest", JSON.stringify({ "/home/guest/old.md": "from the old save\n" }))
+  })
+  await page.goto("/")
+  await expect(screen(page)).toContainText("guest@jarrod.md")
+  await type(page, "cat ~/old.md")
+  await expect(screen(page)).toContainText("from the old save")
+  await type(page, "echo from the shell > ~/shell.txt")
+  await type(page, "rm ~/about.md")
+  await type(page, "echo temp > /tmp/t")
+  await page.evaluate(() => (window as unknown as { rite: { saved(): Promise<void> } }).rite.saved())
+  expect(await page.evaluate(() => localStorage.getItem("jarrod.md:files:guest"))).toBeNull()
+  await page.reload()
+  await expect(screen(page)).toContainText("guest@jarrod.md")
+  await type(page, "clear")
+  await type(page, "cat ~/shell.txt ~/old.md; ls ~; cat /tmp/t")
+  await expect(screen(page)).toContainText("from the shell")
+  await expect(screen(page)).toContainText("from the old save")
+  await expect(screen(page)).toContainText("no such file or directory")
+  await expect(screen(page)).not.toContainText("about.md")
 })
